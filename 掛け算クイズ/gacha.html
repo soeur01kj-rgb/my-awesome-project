@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>ガチャ演出</title>
+  <style>
+    body {
+      background-color: #fff0f6;
+      font-family: 'Zen Maru Gothic', sans-serif;
+      text-align: center;
+      padding-top: 80px;
+      margin: 0;
+    }
+    .container {
+      display: inline-block;
+      padding: 40px;
+      border-radius: 15px;
+      background: #ffe4f1;
+      box-shadow: 0 5px 15px rgba(255, 105, 180, 0.4);
+      max-width: 350px;
+      width: 90%;
+    }
+    #gachaDisplay {
+      font-size: 2em;
+      margin-bottom: 25px;
+      min-height: 2em;
+      color: #ff4081;
+    }
+    button {
+      padding: 15px 30px;
+      font-size: 1.3em;
+      background-color: #ff69b4;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #ff85c1;
+    }
+    #backButton {
+      margin-top: 20px;
+      font-size: 1em;
+      background-color: #aaa;
+    }
+    #remaining {
+      font-size: 1em;
+      margin-bottom: 15px;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎰 ガチャを引く</h1>
+    <div id="remaining">のこり回数: 0</div>
+    <div id="gachaDisplay">じゅんびOK！</div>
+    <button id="pullButton">ガチャを引く！</button>
+    <br><br><br><button id="zukanButton" onclick="location.href='zukan.html'">📚 たからばこ図かんを見る</button>
+
+  </div>
+
+  <audio id="spinSound" src="sounds/gatyagatya.mp3" preload="auto"></audio>
+  <audio id="hitSound" src="sounds/hit1.mp3" preload="auto"></audio>
+
+  <script>
+    // 図鑑と一致する正式な名前
+    const gachaItems = [
+      "ナイトカービィ",
+      "まほうつかいカービィ",
+      "てんしカービィ",
+      "くいしんぼカービィ",
+      "ハンバーグカービィ",
+      "スターカービィ",
+      "めがみカービィ",
+      "まどうしカービィ"
+    ];
+
+    // 表示用（絵文字付き）
+    const displayNames = {
+      "ナイトカービィ": "🎁 ナイトカービィ",
+      "まほうつかいカービィ": "⭐ まほうつかいカービィ",
+      "てんしカービィ": "😇 てんしカービィ",
+      "くいしんぼカービィ": "🍽️ くいしんぼカービィ",
+      "ハンバーグカービィ": "🍔 ハンバーグカービィ",
+      "スターカービィ": "🌟 スターカービィ",
+      "めがみカービィ": "👑 めがみカービィ",
+      "まどうしカービィ": "🧙‍♂️ まどうしカービィ"
+    };
+
+    let gachaHistory = JSON.parse(localStorage.getItem("gachaHistory") || "[]");
+    let tickets = parseInt(localStorage.getItem("gachaTickets") || "0");
+    let usedPulls = parseInt(localStorage.getItem("usedPulls") || "0");
+    let remainingPulls = Math.max(0, tickets - usedPulls);
+
+    const gachaDisplay = document.getElementById("gachaDisplay");
+    const pullButton = document.getElementById("pullButton");
+    const remainingElem = document.getElementById("remaining");
+    const spinSound = document.getElementById("spinSound");
+    const hitSound = document.getElementById("hitSound");
+
+    function updateRemainingDisplay() {
+      remainingElem.textContent = "ガチャチケット　のこり回数: " + remainingPulls;
+      if (remainingPulls <= 0) {
+        pullButton.disabled = true;
+        gachaDisplay.textContent = "ガチャは引けません。てん数をふやそう！";
+      }
+    }
+
+    function pullGacha() {
+      if (remainingPulls <= 0) return;
+
+      const remainingItems = gachaItems.filter(item => !gachaHistory.includes(item));
+      if (remainingItems.length === 0) {
+        gachaDisplay.textContent = "すべてのアイテムをあつめました！";
+        pullButton.disabled = true;
+        return;
+      }
+
+      remainingPulls--;
+      usedPulls++;
+      localStorage.setItem("usedPulls", usedPulls);
+      updateRemainingDisplay();
+
+      spinSound.currentTime = 0;
+      spinSound.play();
+
+      let count = 0;
+      const interval = setInterval(() => {
+        const item = remainingItems[Math.floor(Math.random() * remainingItems.length)];
+        gachaDisplay.textContent = displayNames[item] || item;
+        count++;
+      }, 100);
+
+      setTimeout(() => {
+        clearInterval(interval);
+        spinSound.pause();
+        hitSound.currentTime = 0;
+        hitSound.play();
+
+        const finalItem = remainingItems[Math.floor(Math.random() * remainingItems.length)];
+        gachaDisplay.textContent = "🎊 当たり！ " + displayNames[finalItem];
+
+        // 図鑑に保存（重複なし）
+        if (!gachaHistory.includes(finalItem)) {
+          gachaHistory.push(finalItem);
+          localStorage.setItem("gachaHistory", JSON.stringify(gachaHistory));
+        }
+      }, 2000);
+    }
+
+    pullButton.addEventListener("click", pullGacha);
+    updateRemainingDisplay();
+  </script>
+</body>
+</html>

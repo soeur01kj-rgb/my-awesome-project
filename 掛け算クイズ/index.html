@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>掛け算クイズ</title>
+  <style>
+    body {
+      background-color: #fefefe;
+      background-image: repeating-linear-gradient(to bottom, #fefefe 0px, #fefefe 22px, #d0e7ff 22px, #d0e7ff 23px);
+      font-family: 'Zen Maru Gothic', sans-serif;
+      text-align: center;
+      margin: 0;
+      padding-top: 60px;
+    }
+
+    .container {
+      display: inline-block;
+      padding: 30px;
+      border-radius: 10px;
+    }
+
+    #question {
+      font-size: 2em;
+      margin: 20px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      width: 80%;
+      max-width: 400px;
+      transition: transform 0.6s ease;
+      transform-origin: bottom;
+    }
+
+    #answer {
+      font-size: 1.5em;
+      width: 120px;
+      padding: 5px;
+      border-radius: 10px;
+      border: 2px solid #ff69b4;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    #result {
+      margin-top: 15px;
+      font-size: 2em;
+      font-weight: bold;
+      color: red;
+    }
+
+    #result.correct {
+      animation: pop 0.6s ease;
+      color: red;
+      font-size: 2.5em;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.5); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    #score {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 1.3em;
+      color: #333;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 1.2em;
+      background-color: #ff69b4;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #ff85c1;
+    }
+
+    select {
+      font-size: 1em;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 2px solid #ff69b4;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 480px) {
+      #question { font-size: 1.6em; padding: 20px; width: 90%; }
+      #answer { width: 100px; font-size: 1.2em; }
+      button { font-size: 1em; padding: 8px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>かけ算プリントクイズ</h1>
+
+    <label for="difficulty">レベル：</label>
+    <select id="difficulty" onchange="generateQuestion()">
+      <option value="easy">かんたん（1〜5）</option>
+      <option value="normal" selected>ふつう（1〜9）</option>
+      <option value="hard">むずかしい（6〜9）</option>
+    </select>
+
+    <div id="question">3 × 7 = ?</div>
+    <input type="text" id="answer" autocomplete="off" />
+    <button onclick="checkAnswer()">こたえる！</button>
+    <div id="result"></div>
+    <div id="score">とく点: 0</div>
+
+    <a href="gacha.html" id="gachaLink" style="display:none;">
+      <button id="gachaButton">ガチャを引きに行く！</button>
+    </a>
+    <a href="zukan.html">
+      <br><br><button>たからもの図かんを見る</button>
+    </a>
+  </div>
+
+  <audio id="correctSound" preload="auto">
+    <source src="sounds/Quiz-Ding_Dong05-3(Fast-Single).mp3" type="audio/mpeg" />
+  </audio>
+  <audio id="wrongSound" preload="auto">
+    <source src="sounds/Quiz-Buzzer04-1(Mid).mp3" type="audio/mpeg" />
+  </audio>
+  <audio id="flipSound" preload="auto">
+    <source src="sounds/paper06.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    let num1, num2;
+    let score = 0;
+    let retryQuestion = null;
+
+    const correctSound = document.getElementById("correctSound");
+    const wrongSound = document.getElementById("wrongSound");
+    const flipSound = document.getElementById("flipSound");
+    const resultElem = document.getElementById("result");
+    const questionElem = document.getElementById("question");
+    const gachaLink = document.getElementById("gachaLink");
+
+    function generateQuestion(retry = false) {
+      if (retry && retryQuestion) {
+        [num1, num2] = retryQuestion;
+      } else {
+        const difficulty = document.getElementById("difficulty").value;
+        let min = 1, max = 9;
+        if (difficulty === "easy") { min = 1; max = 5; }
+        else if (difficulty === "hard") { min = 6; max = 9; }
+
+        num1 = Math.floor(Math.random() * (max - min + 1)) + min;
+        num2 = Math.floor(Math.random() * (max - min + 1)) + min;
+        retryQuestion = null;
+      }
+
+      questionElem.textContent = `${num1} × ${num2} = ?`;
+      document.getElementById("answer").value = "";
+      document.getElementById("answer").focus();
+      resultElem.textContent = "";
+      resultElem.classList.remove("correct");
+    }
+
+    function restartAnimation(elem) {
+      elem.classList.remove("correct");
+      void elem.offsetWidth;
+      elem.classList.add("correct");
+    }
+
+    function flipToNextQuestion(retry = false) {
+      questionElem.style.transform = "rotateX(90deg)";
+      flipSound.currentTime = 0;
+      flipSound.play();
+      setTimeout(() => {
+        generateQuestion(retry);
+        questionElem.style.transform = "rotateX(0deg)";
+      }, 600);
+    }
+
+    function checkAnswer() {
+      const userAnswer = parseInt(document.getElementById("answer").value);
+      const correctAnswer = num1 * num2;
+
+      if (isNaN(userAnswer)) {
+        alert("答えを入力してね！");
+        return;
+      }
+
+      if (userAnswer === correctAnswer) {
+        resultElem.textContent = "正かい！";
+        restartAnimation(resultElem);
+        correctSound.currentTime = 0;
+        correctSound.play();
+        score++;
+        localStorage.setItem("score", score); // ←この行を追加！
+        document.getElementById("score").textContent = `とく点: ${score}`;
+
+        // 得点10点を超えたらガチャチケット1枚付与＆ガチャページへのリンク表示
+        if (score === 10) {
+          // チケットはlocalStorageに保存
+          let tickets = parseInt(localStorage.getItem("gachaTickets") || "0");
+          tickets++;
+          localStorage.setItem("gachaTickets", tickets);
+
+          gachaLink.style.display = "inline-block";
+          alert("とく点が10点になりました！ガチャが引けるようになりました！");
+        }
+
+        setTimeout(() => flipToNextQuestion(false), 1000);
+      } else {
+        resultElem.textContent = `正かいは ${correctAnswer}`;
+        wrongSound.currentTime = 0;
+        wrongSound.play();
+        retryQuestion = [num1, num2];
+        setTimeout(() => flipToNextQuestion(true), 1000);
+      }
+    }
+
+    window.onload = () => generateQuestion();
+
+    document.getElementById("answer").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") {
+        checkAnswer();
+      }
+    });
+  </script>
+</body>
+</html>

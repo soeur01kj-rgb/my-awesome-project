@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>たからばこ</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #fff0f6;
+      text-align: center;
+      margin: 0;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      color: #ff69b4;
+      margin-bottom: 30px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 30px;
+      justify-items: center;
+      margin-bottom: 40px;
+    }
+
+    .box {
+      width: 120px;
+      height: 150px;
+      background-color: #f8bbd0;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      cursor: default;
+      transition: transform 0.2s;
+      padding: 5px;
+    }
+
+    .box:hover {
+      transform: scale(1.05);
+    }
+
+    .box img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      margin-bottom: 5px;
+    }
+
+
+    .box.locked {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+
+    #resetButton {
+      padding: 10px 20px;
+      background-color: #ff69b4;
+      color: #000000;
+      border: none;
+      border-radius: 10px;
+      font-size: 1em;
+      cursor: pointer;
+    }
+
+    #resetButton:hover {
+      background-color: #ff69b4;
+    }
+
+    #modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    #modalContent {
+      background-color: white;
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+      max-width: 80%;
+      max-height: 80%;
+    }
+
+    #modalContent img {
+      max-width: 200px;
+      max-height: 200px;
+      object-fit: contain;
+    }
+
+    #modalCaption {
+      margin-top: 10px;
+      font-size: 1.2em;
+      color: #c2185b;
+    }
+
+    #backToIndex {
+  margin-top: 20px;
+  padding: 10px 25px;
+  font-size: 1em;
+  background-color: #90caf9;
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+#backToIndex:hover {
+  background-color: #64b5f6;
+}
+
+  </style>
+</head>
+<body>
+  <h1>たからばこ</h1>
+  <div class="grid" id="zukanGrid"></div>
+  <button id="resetButton">たからばこデータをクリアする</button>
+  <br><br>
+<button id="backToIndex" onclick="location.href='index.html'">🏠 かけ算クイズにもどる</button>
+  <div id="modal">
+    <div id="modalContent">
+      <img id="modalImg" src="" alt="">
+      <div id="modalCaption"></div>
+    </div>
+  </div>
+  <script>
+    const allItems = [
+      "ナイトカービィ",
+      "まほうつかいカービィ",
+      "てんしカービィ",
+      "くいしんぼカービィ",
+      "ハンバーグカービィ",
+      "スターカービィ",
+      "めがみカービィ",
+      "まどうしカービィ",
+    ];
+
+    const itemImages = {
+      "ナイトカービィ": "gift.jpg",
+      "まほうつかいカービィ": "lucky7.jpg",
+      "てんしカービィ": "ImageNameHere.jpg",
+      "くいしんぼカービィ": "1.jpg",
+      "ハンバーグカービィ": "3.jpg",
+      "スターカービィ": "4.jpg",
+      "めがみカービィ": "5.jpg",
+      "まどうしカービィ": "2.jpg",
+    };
+
+    const zukanGrid = document.getElementById("zukanGrid");
+    const modal = document.getElementById("modal");
+    const modalImg = document.getElementById("modalImg");
+    const modalCaption = document.getElementById("modalCaption");
+    const gachaHistory = JSON.parse(localStorage.getItem("gachaHistory") || "[]");
+
+    allItems.forEach(itemName => {
+      const box = document.createElement("div");
+      box.className = "box";
+
+      const isUnlocked = gachaHistory.includes(itemName);
+
+      if (isUnlocked) {
+        const img = document.createElement("img");
+        if (itemImages[itemName]) {
+          img.src = "images/" + itemImages[itemName];
+        }
+        img.alt = itemName;
+        box.appendChild(img);
+
+        const label = document.createElement("div");
+        label.textContent = itemName;
+        label.style.color = "#c2185b";
+        box.appendChild(label);
+
+        box.addEventListener("click", () => {
+          modalImg.src = "images/" + itemImages[itemName];
+          modalCaption.textContent = itemName;
+          modal.style.display = "flex";
+        });
+      } else {
+  box.classList.add("locked");
+
+  // 宝箱画像を表示
+  const img = document.createElement("img");
+  img.src = "images/takarabako.png";  // アップロードされた画像名に合わせて
+  img.alt = "宝箱";
+  img.style.width = "100%";
+  img.style.height = "100%";
+  img.style.objectFit = "contain";
+
+  box.appendChild(img);
+}
+
+      zukanGrid.appendChild(box);
+    });
+
+    modal.addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      if (confirm("たからばこデータを本当にリセットしますか？")) {
+        localStorage.removeItem("gachaHistory");
+        location.reload();
+      }
+    });
+
+    function showCelebration() {
+      const overlay = document.createElement("div");
+      overlay.style.cssText = `
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        z-index: 9999;
+        pointer-events: none;
+      `;
+
+      const message = document.createElement("div");
+      message.innerHTML = "🎊 おめでとう💕ぜんぶ あつまったよ！ 🎊";
+      message.style.cssText = `
+        position: absolute;
+        top: 40%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 3em;
+        color: #e91e63;
+        text-shadow: 0 0 10px white;
+        animation: pop 1s ease-in-out, fadeOut 1s 4s forwards;
+      `;
+
+      overlay.appendChild(message);
+      document.body.appendChild(overlay);
+
+      setInterval(() => {
+        const confetti = document.createElement("div");
+        confetti.style.cssText = `
+          position: fixed;
+          width: 12px;
+          height: 12px;
+          background-color: hsl(${Math.random() * 360}, 90%, 60%);
+          top: 0;
+          left: ${Math.random() * 100}vw;
+          border-radius: 50%;
+          animation: fall 3s linear forwards;
+          z-index: 9998;
+        `;
+        document.body.appendChild(confetti);
+        setTimeout(() => confetti.remove(), 3000);
+      }, 50);
+    }
+
+    if (allItems.every(item => gachaHistory.includes(item))) {
+      showCelebration();
+    }
+
+    const style = document.createElement("style");
+    style.textContent = `
+      @keyframes fall {
+        to {
+          transform: translateY(100vh) rotate(720deg);
+          opacity: 0;
+        }
+      }
+
+      @keyframes pop {
+        from { transform: scale(0); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+      }
+
+      @keyframes fadeOut {
+        to { opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>
